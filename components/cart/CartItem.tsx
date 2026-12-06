@@ -1,7 +1,7 @@
 "use client";
 
 import { ProductImage } from "@/components/ProductImage";
-import { formatPrice } from "@/data/products";
+import { formatPrice, getProductPhoto } from "@/data/products";
 import { useStore } from "@/hooks/use-store";
 import type { CartLine, Product } from "@/types";
 import { Minus, Plus, Trash2 } from "lucide-react";
@@ -10,9 +10,10 @@ import Link from "next/link";
 export function CartItem({ line, product }: { line: CartLine; product: Product }) {
   const { cart, updateQuantity, removeFromCart } = useStore();
   const totalForProduct = cart.reduce((total, item) => total + (item.productId === product.id ? item.quantity : 0), 0);
+  const photo = { ...getProductPhoto(product, line.color), name: `${product.name} · ${line.color}` };
   return (
     <article className="grid grid-cols-[100px_1fr] gap-4 border-b border-neutral-200 py-5 sm:grid-cols-[130px_1fr_auto] sm:gap-6 sm:py-7">
-      <Link href={`/productos/${product.slug}`}><ProductImage product={product} className="aspect-[3/4]" /></Link>
+      <Link href={`/productos/${product.slug}`}><ProductImage product={photo} className="aspect-[3/4]" /></Link>
       <div className="min-w-0 py-1">
         <p className="text-[10px] uppercase tracking-[.15em] text-neutral-500">{product.category}</p>
         <Link href={`/productos/${product.slug}`} className="mt-1 block text-sm font-medium sm:text-base">{product.name}</Link>

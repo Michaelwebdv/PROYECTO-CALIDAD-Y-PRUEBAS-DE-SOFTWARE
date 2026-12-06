@@ -40,5 +40,16 @@ export const products: Product[] = base.map((product, index) => ({
 
 export const getProductBySlug = (slug: string) => products.find((product) => product.slug === slug);
 
+export function getProductPhoto(product: Product, color?: string): Pick<Product, "image" | "imagePosition"> {
+  const original = products.find((item) => item.id === product.id);
+  if (original && color === original.colors[1]) {
+    return { image: "/images/catalogo-colores.png", imagePosition: original.imagePosition };
+  }
+  if (product.id === "18" && color === "Olivo") {
+    return { image: "/images/polo-olivo.png", imagePosition: "" };
+  }
+  return { image: product.image, imagePosition: product.imagePosition };
+}
+
 export const formatPrice = (price: number) =>
   new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN", minimumFractionDigits: Number.isInteger(price) ? 0 : 2 }).format(price);

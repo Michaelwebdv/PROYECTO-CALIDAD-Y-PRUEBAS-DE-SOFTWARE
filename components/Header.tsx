@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@/hooks/use-store";
-import { Heart, LogOut, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
+import { Heart, LogOut, Menu, Package, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Navbar } from "./Navbar";
@@ -11,12 +11,12 @@ import { SignOutButton } from "./SignOutButton";
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { cartCount, favorites, demoRole } = useStore();
+  const { cartCount, favorites, demoRole, buyerEmail } = useStore();
   const isAdmin = demoRole === "admin";
-  const accountHref = isAdmin ? "/admin/productos" : "/login";
-  const accountLabel = isAdmin ? "Panel del vendedor" : "Iniciar sesión";
+  const accountHref = isAdmin ? "/admin/productos" : buyerEmail ? "/mis-pedidos" : "/login";
+  const accountLabel = isAdmin ? "Panel del vendedor" : buyerEmail ? "Mis pedidos" : "Iniciar sesión";
+  const AccountIcon = buyerEmail ? Package : UserRound;
   const signedIn = demoRole === "admin" || demoRole === "buyer";
-  const showAccountLink = demoRole !== "buyer";
 
   return (
     <>
@@ -36,7 +36,10 @@ export function Header() {
           <div className="flex flex-1 items-center justify-end gap-0.5 sm:gap-2">
             <div className="mr-3 hidden xl:block"><SearchBar /></div>
             <button aria-label="Buscar" onClick={() => setSearchOpen((value) => !value)} className="p-2.5 xl:hidden"><Search size={20} strokeWidth={1.5} /></button>
-            {showAccountLink && <Link aria-label={accountLabel} href={accountHref} className="hidden p-2.5 sm:block"><UserRound size={20} strokeWidth={1.5} /></Link>}
+            <Link aria-label={accountLabel} title={accountLabel} href={accountHref} className="hidden items-center gap-1.5 p-2.5 sm:flex">
+              <AccountIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+              {buyerEmail && <span className="hidden whitespace-nowrap text-xs xl:inline">Mis pedidos</span>}
+            </Link>
             {signedIn && (
               <SignOutButton className="hidden p-2.5 hover:text-[#79543b] sm:block">
                 <LogOut size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -66,7 +69,7 @@ export function Header() {
           </div>
           <Navbar mobile onNavigate={() => setMenuOpen(false)} />
           <div className="mt-auto border-t border-neutral-200 pt-4 text-sm">
-            {showAccountLink && <Link href={accountHref} onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-3"><UserRound size={19} /> {accountLabel}</Link>}
+            <Link href={accountHref} onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-3"><AccountIcon size={19} aria-hidden="true" /> {accountLabel}</Link>
             {signedIn && (
               <SignOutButton onSignOut={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-3 hover:text-[#79543b]">
                 <LogOut size={19} aria-hidden="true" /> Cerrar sesión
