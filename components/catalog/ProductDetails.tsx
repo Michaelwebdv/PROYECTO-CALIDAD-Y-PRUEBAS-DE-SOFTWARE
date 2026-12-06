@@ -3,7 +3,7 @@
 import { ProductGrid } from "@/components/ProductGrid";
 import { ProductImage } from "@/components/ProductImage";
 import { Button } from "@/components/ui/Button";
-import { formatPrice } from "@/data/products";
+import { formatPrice, getProductPhoto } from "@/data/products";
 import { useStore } from "@/hooks/use-store";
 import type { Product } from "@/types";
 import { ChevronLeft, Heart, Minus, Plus, Ruler, ShieldCheck, Truck } from "lucide-react";
@@ -32,17 +32,18 @@ function ProductDetails({ product }: { product: Product }) {
   const { products, addToCart, toggleFavorite, isFavorite } = useStore();
   const related = products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 4);
   const availableQuantity = Math.max(1, Math.min(quantity, product.stock));
+  const photo = { ...getProductPhoto(product, color), name: `${product.name} · ${color}` };
 
   return (
     <>
       <div className="section-shell py-5"><Link href="/productos" className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-black"><ChevronLeft size={15} /> Volver a productos</Link></div>
       <section className="section-shell grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,.65fr)] lg:gap-14">
-        {product.imagePosition ? <div className="grid grid-cols-2 gap-2 sm:gap-4">
-          <ProductImage product={product} className="col-span-2 aspect-[4/5] sm:col-span-1 sm:aspect-[3/4]" />
-          <ProductImage product={product} className="aspect-[3/4] brightness-[.96] sm:block" />
-          <div className="relative aspect-[3/4] overflow-hidden bg-[#e9e2d8]"><ProductImage product={product} className="absolute inset-0 scale-125" /></div>
-          <div className="relative aspect-[3/4] overflow-hidden bg-[#e9e2d8]"><ProductImage product={product} className="absolute inset-0 scale-110 saturate-[.8]" /></div>
-        </div> : <ProductImage product={product} className="min-h-72 aspect-[4/3]" />}
+        {photo.imagePosition ? <div className="grid grid-cols-2 gap-2 sm:gap-4">
+          <ProductImage product={photo} className="col-span-2 aspect-[4/5] sm:col-span-1 sm:aspect-[3/4]" />
+          <ProductImage product={photo} className="aspect-[3/4]" />
+          <div className="relative aspect-[3/4] overflow-hidden bg-[#e9e2d8]"><ProductImage product={photo} className="absolute inset-0 scale-125" /></div>
+          <div className="relative aspect-[3/4] overflow-hidden bg-[#e9e2d8]"><ProductImage product={photo} className="absolute inset-0 scale-110" /></div>
+        </div> : <ProductImage product={photo} className="min-h-72 aspect-[4/3]" />}
 
         <div className="lg:sticky lg:top-32 lg:self-start">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#79543b]">{product.category} · {product.subcategory}</p>
@@ -52,7 +53,7 @@ function ProductDetails({ product }: { product: Product }) {
 
           <div className="mt-8 border-t border-neutral-200 pt-6">
             <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.14em]">Color: <span className="font-normal text-neutral-500">{color}</span></p></div>
-            <div className="mt-3 flex flex-wrap gap-2">{product.colors.map((item) => <button key={item} onClick={() => setColor(item)} className={`border px-4 py-2.5 text-xs transition ${color === item ? "border-black bg-black text-white" : "border-neutral-300 hover:border-black"}`}>{item}</button>)}</div>
+            <div className="mt-3 flex flex-wrap gap-2">{product.colors.map((item) => <button key={item} type="button" aria-pressed={color === item} onClick={() => setColor(item)} className={`min-h-11 border px-4 py-2.5 text-sm transition ${color === item ? "border-black bg-black text-white" : "border-neutral-300 hover:border-black"}`}>{item}</button>)}</div>
           </div>
 
           <div className="mt-6">

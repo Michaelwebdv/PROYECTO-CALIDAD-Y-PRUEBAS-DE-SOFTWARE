@@ -7,10 +7,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 type DemoRole = "admin" | "buyer";
 const demoSessionKey = "perushop-demo-role";
+type DemoSession = { role: "admin" } | { role: "buyer"; email?: string };
+type NewDemoSession = { role: "admin" } | { role: "buyer"; email: string };
 
 interface StoreContextValue {
   demoRole: DemoRole | null | undefined;
-  startDemoSession: (role: DemoRole) => boolean;
+  buyerEmail: string | undefined;
+  startDemoSession: (session: NewDemoSession) => boolean;
   endDemoSession: () => boolean;
   products: Product[];
   catalogReady: boolean;
@@ -31,7 +34,9 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [demoRole, setDemoRole] = useState<DemoRole | null>();
+  const [demoSession, setDemoSession] = useState<DemoSession | null>();
+  const demoRole = demoSession === undefined ? undefined : demoSession?.role ?? null;
+  const buyerEmail = demoSession?.role === "buyer" ? demoSession.email : undefined;
   const [cart, setCart] = useState<CartLine[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -47,19 +52,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       try {
-        const role = sessionStorage.getItem(demoSessionKey);
-        setDemoRole(role === "admin" || role === "buyer" ? role : null);
+        const stored = sessionStorage.getItem(demoSessionKey);
+        if (stored === "admin" || stored === "buyer") {
+          setDemoSession({ role: stored });
+          return;
+        }
+        const session = JSON.parse(stored ?? "null");
+        if (session?.role === "admin") setDemoSession({ role: "admin" });
+        else if (session?.role === "buyer" && typeof session.email === "string" && session.email) setDemoSession(session);
+        else setDemoSession(null);
       } catch {
-        setDemoRole(null);
+        setDemoSession(null);
       }
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  const startDemoSession = useCallback((role: DemoRole) => {
+  const startDemoSession = useCallback((session: NewDemoSession) => {
     try {
-      sessionStorage.setItem(demoSessionKey, role);
-      setDemoRole(role);
+      sessionStorage.setItem(demoSessionKey, JSON.stringify(session));
+      setDemoSession(session);
       return true;
     } catch {
       return false;
@@ -69,7 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const endDemoSession = useCallback(() => {
     try {
       sessionStorage.removeItem(demoSessionKey);
-      setDemoRole(null);
+      setDemoSession(null);
       return true;
     } catch {
       return false;
@@ -200,6 +212,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({
     demoRole,
+    buyerEmail,
     startDemoSession,
     endDemoSession,
     products,
@@ -216,7 +229,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     isFavorite: (productId: string) => favorites.includes(productId),
     clearCart: () => setCart([]),
     notify,
-  }), [demoRole, startDemoSession, endDemoSession, products, catalogReady, saveProduct, cart, favorites, cartHasStockIssues, addToCart, removeFromCart, updateQuantity, toggleFavorite, notify]);
+  }), [demoRole, buyerEmail, startDemoSession, endDemoSession, products, catalogReady, saveProduct, cart, favorites, cartHasStockIssues, addToCart, removeFromCart, updateQuantity, toggleFavorite, notify]);
 
   return <StoreContext.Provider value={value}>{children}<Toast message={toast} /></StoreContext.Provider>;
 }

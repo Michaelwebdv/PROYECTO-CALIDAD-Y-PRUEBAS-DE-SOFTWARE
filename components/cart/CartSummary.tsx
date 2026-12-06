@@ -1,8 +1,9 @@
 import { formatPrice } from "@/data/products";
+import { getShippingCost } from "@/lib/shipping";
 import Link from "next/link";
 
 export function CartSummary({ subtotal, checkout = false }: { subtotal: number; checkout?: boolean }) {
-  const shipping = subtotal === 0 || subtotal >= 250 ? 0 : 15;
+  const shipping = getShippingCost(subtotal);
   return (
     <aside className="bg-[#f5f2ed] p-6 sm:p-8">
       <h2 className="font-serif text-2xl">Resumen del pedido</h2>
