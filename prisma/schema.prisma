@@ -1,0 +1,227 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RolUsuario {
+  ADMIN
+  VENDEDOR
+  CLIENTE
+
+  @@map("rol_usuario")
+}
+
+enum EstadoPedido {
+  PENDIENTE
+  CONFIRMADO
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+
+  @@map("estado_pedido")
+}
+
+enum MetodoPago {
+  TARJETA
+  YAPE_PLIN
+  TRANSFERENCIA
+
+  @@map("metodo_pago")
+}
+
+model Usuario {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre       String        @db.VarChar(100)
+  apellido     String        @db.VarChar(100)
+  email        String        @unique @db.VarChar(150)
+  passwordHash String        @map("password_hash")
+  rol          RolUsuario    @default(CLIENTE)
+  telefono     String?       @db.VarChar(15)
+  direccion    String?       @db.VarChar(255)
+  referencia   String?       @db.VarChar(255)
+  distrito     String?       @db.VarChar(100)
+  provincia    String?       @default("Lima") @db.VarChar(100)
+  departamento String?       @default("Lima") @db.VarChar(100)
+  codigoPostal String?       @map("codigo_postal") @db.VarChar(10)
+  activo       Boolean       @default(true)
+  primerLogin  Boolean       @default(true) @map("primer_login")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  vendedor     Vendedor?
+  favoritos    Favorito[]
+  carrito      CarritoItem[]
+  pedidos      Pedido[]
+
+  @@map("usuarios")
+}
+
+model Vendedor {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuarioId        String          @unique @map("usuario_id") @db.Uuid
+  nombreTienda     String          @map("nombre_tienda") @db.VarChar(150)
+  ruc              String?         @unique @db.VarChar(11)
+  direccionNegocio String          @map("direccion_negocio") @db.VarChar(255)
+  distritoNegocio  String?         @map("distrito_negocio") @db.VarChar(100)
+  descripcion      String?
+  verificado       Boolean         @default(true)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  usuario          Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  productos        Producto[]
+  detallePedidos   DetallePedido[]
+
+  @@map("vendedores")
+}
+
+model Categoria {
+  id            Int            @id @default(autoincrement())
+  nombre        String         @unique @db.VarChar(80)
+  slug          String         @unique @db.VarChar(100)
+  subtitulo     String?        @db.VarChar(120)
+  activa        Boolean        @default(true)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  subcategorias Subcategoria[]
+  productos     Producto[]
+
+  @@map("categorias")
+}
+
+model Subcategoria {
+  id          Int        @id @default(autoincrement())
+  categoriaId Int        @map("categoria_id")
+  nombre      String     @db.VarChar(80)
+  slug        String     @unique @db.VarChar(100)
+
+  categoria   Categoria  @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  productos   Producto[]
+
+  @@unique([categoriaId, nombre])
+  @@map("subcategorias")
+}
+
+model Producto {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  vendedorId        String             @map("vendedor_id") @db.Uuid
+  categoriaId       Int                @map("categoria_id")
+  subcategoriaId    Int                @map("subcategoria_id")
+  slug              String             @unique @db.VarChar(160)
+  nombre            String             @db.VarChar(150)
+  descripcion       String
+  precio            Decimal            @db.Decimal(10, 2)
+  precioOriginal    Decimal?           @map("precio_original") @db.Decimal(10, 2)
+  stockTotal        Int                @default(0) @map("stock_total")
+  etiquetas         String[]           @default([])
+  imagenUrl         String             @default("/images/catalog-sprite.png") @map("imagen_url") @db.VarChar(255)
+  imagenPosicion    String             @default("0% 0%") @map("imagen_posicion") @db.VarChar(40)
+  estadoVisibilidad Boolean            @default(true) @map("estado_visibilidad")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  vendedor          Vendedor           @relation(fields: [vendedorId], references: [id], onDelete: Restrict)
+  categoria         Categoria          @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  subcategoria      Subcategoria       @relation(fields: [subcategoriaId], references: [id], onDelete: Restrict)
+  variantes         ProductoVariante[]
+  favoritos         Favorito[]
+  carritoItems      CarritoItem[]
+  detallePedidos    DetallePedido[]
+
+  @@unique([vendedorId, nombre])
+  @@map("productos")
+}
+
+model ProductoVariante {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productoId String   @map("producto_id") @db.Uuid
+  talla      String   @db.VarChar(20)
+  color      String   @db.VarChar(50)
+  stock      Int      @default(0)
+
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@unique([productoId, talla, color])
+  @@map("producto_variantes")
+}
+
+model Favorito {
+  usuarioId  String   @map("usuario_id") @db.Uuid
+  productoId String   @map("producto_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, productoId])
+  @@map("favoritos")
+}
+
+model CarritoItem {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuarioId  String   @map("usuario_id") @db.Uuid
+  productoId String   @map("producto_id") @db.Uuid
+  talla      String   @db.VarChar(20)
+  color      String   @db.VarChar(50)
+  cantidad   Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, productoId, talla, color])
+  @@map("carrito_items")
+}
+
+model Pedido {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codigoPedido      String          @unique @default(dbgenerated("('PS-' || nextval('seq_codigo_pedido'))")) @map("codigo_pedido") @db.VarChar(20)
+  clienteId         String          @map("cliente_id") @db.Uuid
+  nombreReceptor    String          @map("nombre_receptor") @db.VarChar(100)
+  apellidoReceptor  String          @map("apellido_receptor") @db.VarChar(100)
+  emailContacto     String          @map("email_contacto") @db.VarChar(150)
+  telefonoContacto  String          @map("telefono_contacto") @db.VarChar(15)
+  direccionEntrega  String          @map("direccion_entrega") @db.VarChar(255)
+  referenciaEntrega String?         @map("referencia_entrega") @db.VarChar(255)
+  distrito          String          @db.VarChar(100)
+  provincia         String          @db.VarChar(100)
+  departamento      String          @db.VarChar(100)
+  codigoPostal      String?         @map("codigo_postal") @db.VarChar(10)
+  metodoPago        MetodoPago      @default(TARJETA) @map("metodo_pago")
+  subtotal          Decimal         @db.Decimal(10, 2)
+  costoEnvio        Decimal         @default(0.00) @map("costo_envio") @db.Decimal(10, 2)
+  total             Decimal         @db.Decimal(10, 2)
+  estado            EstadoPedido    @default(PENDIENTE)
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  cliente           Usuario         @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  detalles          DetallePedido[]
+
+  @@map("pedidos")
+}
+
+model DetallePedido {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pedidoId       String       @map("pedido_id") @db.Uuid
+  productoId     String       @map("producto_id") @db.Uuid
+  vendedorId     String       @map("vendedor_id") @db.Uuid
+  talla          String       @db.VarChar(20)
+  color          String       @db.VarChar(50)
+  cantidad       Int
+  precioUnitario Decimal      @map("precio_unitario") @db.Decimal(10, 2)
+  subtotalLinea  Decimal      @map("subtotal_linea") @db.Decimal(10, 2)
+  estadoDespacho EstadoPedido @default(PENDIENTE) @map("estado_despacho")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  pedido         Pedido       @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  producto       Producto     @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  vendedor       Vendedor     @relation(fields: [vendedorId], references: [id], onDelete: Restrict)
+
+  @@map("detalle_pedidos")
+}
